@@ -1,0 +1,30 @@
+{
+  "name": "nebula-command-center",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise-grade Discord Automation Platform",
+  "workspaces": [
+    "apps/web",
+    "apps/api",
+    "packages/types"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "build:api": "npm run build -w apps/api",
+    "build:web": "npm run build -w apps/web",
+    "build": "npm run build -w packages/types && npm run build:api && npm run build:web",
+    "start:api": "npm run start -w apps/api",
+    "start:web": "npm run start -w apps/web",
+    "start": "concurrently \"npm run start:api\" \"npm run start:web\"",
+    "prisma:generate": "npm run prisma:generate -w apps/api",
+    "prisma:migrate": "npm run prisma:migrate -w apps/api",
+    "prisma:seed": "npm run prisma:seed -w apps/api",
+    "test:flow": "node scratch/test_flow.js",
+    "postinstall": "npm run build -w packages/types || true"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

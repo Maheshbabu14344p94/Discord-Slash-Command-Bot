@@ -1,0 +1,134 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  discordUserId String?
+  avatar       String?
+  role         String    @default("ADMIN") // ADMIN, DEVELOPER, VIEWER
+  isActive     Boolean   @default(true)
+  lastLogin    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshToken String   @unique
+  expiresAt    DateTime
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+}
+
+model DiscordServer {
+  id                  String   @id @default(uuid())
+  guildId             String   @unique
+  guildName           String
+  guildIcon           String?
+  ownerId             String
+  botAdded            Boolean  @default(true)
+  defaultChannel      String?
+  notificationChannel String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model SlashCommand {
+  id             String   @id @default(uuid())
+  serverId       String
+  commandName    String
+  enabled        Boolean  @default(true)
+  cooldown       Int      @default(0) // in seconds
+  allowedRoles   String   @default("") // comma-separated roles
+  aiEnabled      Boolean  @default(true)
+  mirrorEnabled  Boolean  @default(true)
+  responseType   String   @default("IMMEDIATE") // IMMEDIATE, DEFERRED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([serverId, commandName])
+}
+
+model Interaction {
+  id                String      @id @default(uuid())
+  interactionId     String      @unique
+  guildId           String
+  channelId         String
+  userId            String
+  userUsername      String
+  userAvatar        String?
+  commandName       String
+  commandOptions    String      @default("{}") // serialized JSON string
+  response          String?
+  status            String      @default("PENDING") // PENDING, SUCCESS, FAILED, DEFERRED
+  latency           Int         @default(0) // in ms
+  signatureVerified Boolean     @default(true)
+  duplicate         Boolean     @default(false)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  
+  aiAnalysis        AIAnalysis?
+  notifications     Notification[]
+}
+
+model AIAnalysis {
+  id              String      @id @default(uuid())
+  interactionId   String      @unique
+  interaction     Interaction @relation(fields: [interactionId], references: [interactionId], onDelete: Cascade)
+  summary         String
+  category        String      @default("general") // bug, billing, auth, general
+  priority        String      @default("LOW") // LOW, MEDIUM, HIGH, CRITICAL
+  confidence      Float       @default(1.0)
+  tokensUsed      Int         @default(0)
+  processingTime  Int         @default(0) // in ms
+  createdAt       DateTime    @default(now())
+}
+
+model Notification {
+  id            String      @id @default(uuid())
+  interactionId String
+  interaction   Interaction @relation(fields: [interactionId], references: [interactionId], onDelete: Cascade)
+  provider      String      // SLACK, DISCORD
+  status        String      @default("SENT") // SENT, FAILED, RETRYING
+  retryCount    Int         @default(0)
+  webhookUrl    String
+  response      String?
+  sentAt        DateTime?
+  createdAt     DateTime    @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  userEmail String?
+  action    String
+  resource  String
+  oldValue  String?
+  newValue  String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+model Metric {
+  id             String   @id @default(uuid())
+  date           String   @unique // YYYY-MM-DD
+  commands       Int      @default(0)
+  errors         Int      @default(0)
+  success        Int      @default(0)
+  latency        Int      @default(0) // average latency
+  aiRequests     Int      @default(0)
+  mirrorRequests Int      @default(0)
+}
